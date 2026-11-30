@@ -296,6 +296,7 @@ object frmReader: TfrmReader
     Top = 140
   end
   object Bar: TInfoBar
+    OnAnswer = BarAnswer
     Left = 880
     Top = 200
   end

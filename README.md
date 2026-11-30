@@ -47,7 +47,8 @@ bottom, Shift+wheel, a sideways swipe, or just moving the caret along a row.
 Drop a file on the window to open it. When another program changes the
 open file in the editor, a bar above the text asks whether to reload it
 or keep what is shown, and says so when there are unsaved edits. Nothing
-modal opens. The reader just follows the file and shows the new text.
+modal opens. The reader asks the same way, so you can finish reading
+before the new text replaces it.
 
 Built with [LazInk](https://github.com/TonyStone31/LazInk) (rendering and
 editing), [FileAss](https://github.com/TonyStone31/FileAss) (file

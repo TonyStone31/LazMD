@@ -69,6 +69,7 @@ type
     procedure PageLinkClick(Sender: TObject; const URL: string);
     procedure DocZoom(Sender: TObject);
     procedure EyeChange(Sender: TObject; const FileName: string; Change: TFileEyeChange);
+    procedure BarAnswer(Sender: TObject; const Key: string; Answer: TModalResult);
     procedure WindowRestored(Sender: TObject);
   private
     FRoot: string;         // the top of the tree
@@ -732,7 +733,8 @@ begin
   ShowTitle;
 end;
 
-{ the editor saved, or another program changed the file: show the new text }
+{ The editor saved, or another program changed the file. The text stays
+  put so the reader can finish where they are; the bar offers the new one. }
 procedure TfrmReader.EyeChange(Sender: TObject; const FileName: string; Change: TFileEyeChange);
 begin
   if FFile = '' then Exit;
@@ -742,7 +744,18 @@ begin
     ShowTitle;
     Exit;
   end;
-  ShowDocument(FFile, True);
+  if FGone then
+  begin
+    FGone := False;
+    ShowTitle;
+  end;
+  Bar.ShowQuestion(ExtractFileName(FFile) + ' was changed on disk. Reload it when you are ready.', mtInformation,
+    [mrYes, '&Reload', mrNo, '&Not now'], 'changed');
+end;
+
+procedure TfrmReader.BarAnswer(Sender: TObject; const Key: string; Answer: TModalResult);
+begin
+  if (Key = 'changed') and (Answer = mrYes) and (FFile <> '') then ShowDocument(FFile, True);
 end;
 
 procedure TfrmReader.DocZoom(Sender: TObject);
