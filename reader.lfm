@@ -1,0 +1,215 @@
+object frmReader: TfrmReader
+  Left = 10
+  Height = 760
+  Top = 10
+  Width = 1120
+  ActiveControl = tvDocs
+  AllowDropFiles = True
+  Caption = 'LazMD Reader'
+  ClientHeight = 760
+  ClientWidth = 1120
+  KeyPreview = True
+  Position = poScreenCenter
+  SessionProperties = 'Height;Left;Top;Width;WindowState;pnlTree.Width'
+  LCLVersion = '5.99.0.0'
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnDropFiles = FormDropFiles
+  OnKeyDown = FormKeyDown
+  object pnlTree: TPanel
+    Left = 0
+    Height = 760
+    Top = 0
+    Width = 320
+    Align = alLeft
+    BevelOuter = bvNone
+    ClientHeight = 760
+    ClientWidth = 320
+    Constraints.MinWidth = 120
+    TabOrder = 0
+    object pnlTreeTop: TPanel
+      Left = 0
+      Height = 38
+      Top = 0
+      Width = 320
+      Align = alTop
+      BevelOuter = bvNone
+      ClientHeight = 38
+      ClientWidth = 320
+      TabOrder = 0
+      object btnUp: TSpeedButton
+        Left = 8
+        Height = 28
+        Top = 5
+        Width = 40
+        Caption = 'Up'
+        Hint = 'Up one folder (Alt+Up)'
+        ShowHint = True
+        ParentShowHint = False
+        OnClick = UpClick
+      end
+      object btnRescan: TSpeedButton
+        Left = 51
+        Height = 28
+        Top = 5
+        Width = 64
+        Caption = 'Rescan'
+        Hint = 'Look for documents again (F5)'
+        ShowHint = True
+        ParentShowHint = False
+        OnClick = RescanClick
+      end
+      object lblRoot: TLabel
+        AnchorSideTop.Control = pnlTreeTop
+        AnchorSideTop.Side = asrCenter
+        Left = 124
+        Height = 17
+        Top = 11
+        Width = 188
+        Anchors = [akTop, akLeft, akRight]
+        AutoSize = False
+        Caption = ' '
+        Font.Style = [fsBold]
+        ParentFont = False
+        ShowHint = True
+        ParentShowHint = False
+      end
+    end
+    object edFilter: TEdit
+      Left = 8
+      Height = 28
+      Top = 38
+      Width = 304
+      Align = alTop
+      BorderSpacing.Left = 8
+      BorderSpacing.Right = 8
+      BorderSpacing.Bottom = 4
+      TabOrder = 1
+      TextHint = 'Filter by file name (Ctrl+L)'
+      OnChange = FilterChange
+      OnKeyDown = FilterKeyDown
+    end
+    object tvDocs: TTreeView
+      Left = 0
+      Height = 664
+      Top = 70
+      Width = 320
+      Align = alClient
+      HideSelection = False
+      ReadOnly = True
+      RowSelect = True
+      TabOrder = 2
+      OnSelectionChanged = TreeSelect
+    end
+    object lblCount: TLabel
+      Left = 8
+      Height = 26
+      Top = 734
+      Width = 304
+      Align = alBottom
+      AutoSize = False
+      BorderSpacing.Left = 8
+      BorderSpacing.Right = 8
+      Caption = ' '
+      Layout = tlCenter
+    end
+  end
+  object splTree: TSplitter
+    Left = 320
+    Height = 760
+    Top = 0
+    Width = 6
+    MinSize = 120
+  end
+  object pnlView: TPanel
+    Left = 326
+    Height = 760
+    Top = 0
+    Width = 794
+    Align = alClient
+    BevelOuter = bvNone
+    ClientHeight = 760
+    ClientWidth = 794
+    TabOrder = 1
+    object pnlViewTop: TPanel
+      Left = 0
+      Height = 38
+      Top = 0
+      Width = 794
+      Align = alTop
+      BevelOuter = bvNone
+      ClientHeight = 38
+      ClientWidth = 794
+      TabOrder = 0
+      object btnEdit: TSpeedButton
+        Left = 8
+        Height = 28
+        Top = 5
+        Width = 56
+        Caption = 'Edit'
+        Hint = 'Open this document in the editor (F4)'
+        ShowHint = True
+        ParentShowHint = False
+        OnClick = EditClick
+      end
+      object lblFile: TInkLabel
+        Left = 74
+        Height = 28
+        Top = 5
+        Width = 712
+        Anchors = [akTop, akLeft, akRight]
+        AutoSize = False
+        Caption = ' '
+        VertAlign = ivaCenter
+      end
+    end
+    object reDoc: TInkRichEdit
+      Left = 0
+      Height = 722
+      Top = 38
+      Width = 794
+      Align = alClient
+      Font.Height = -15
+      ParentFont = False
+      ParagraphSpacing = True
+      ReadOnly = True
+      TabOrder = 1
+      OnLinkClick = PageLinkClick
+      OnZoom = DocZoom
+    end
+  end
+  object Eye: TFileEye
+    OnChange = EyeChange
+    Left = 880
+    Top = 140
+  end
+  object Bar: TInfoBar
+    Left = 880
+    Top = 200
+  end
+  object Toast: TToast
+    Left = 880
+    Top = 260
+  end
+  object ScanTimer: TTimer
+    Enabled = False
+    Interval = 50
+    OnTimer = ScanTimerTick
+    Left = 880
+    Top = 320
+  end
+  object FilterTimer: TTimer
+    Enabled = False
+    Interval = 150
+    OnTimer = FilterTimerTick
+    Left = 880
+    Top = 380
+  end
+  object WindowStorage: TIniPropStorage
+    StoredValues = <>
+    IniSection = 'ReaderWindow'
+    OnRestoreProperties = WindowRestored
+    Left = 880
+    Top = 440
+  end
+end

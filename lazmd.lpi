@@ -68,6 +68,29 @@
         <ResourceBaseClass Value="Form"/>
         <UnitName Value="ImageInsert"/>
       </Unit>
+      <Unit>
+        <Filename Value="reader.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="frmReader"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <UnitName Value="Reader"/>
+      </Unit>
+      <Unit>
+        <Filename Value="docstree.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="DocsTree"/>
+      </Unit>
+      <Unit>
+        <Filename Value="editlock.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="EditLock"/>
+      </Unit>
+      <Unit>
+        <Filename Value="nemoaction.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="NemoAction"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

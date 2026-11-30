@@ -12,7 +12,9 @@ uses
   Interfaces,
   Forms,
   SysUtils,
-  Main;
+  Main,
+  Reader,
+  EditLock;
 
   {$R *.res}
 
@@ -38,6 +40,14 @@ begin
   Application.Scaled := True;
   Application.Title := 'LazMD';
   Application.Initialize;
+  { a file or a folder opens the reader; --edit, or nothing, the editor }
+  if (ParamCount >= 1) and (ParamStr(1) <> '') and (ParamStr(1)[1] <> '-') then
+  begin
+    Application.CreateForm(TfrmReader, frmReader);
+    frmReader.OpenPath(ExpandFileName(ParamStr(1)));
+    Application.Run;
+    Exit;
+  end;
   Application.CreateForm(TfrmMain, frmMain);
   if ParamStr(1) = '--register' then
   begin
@@ -49,7 +59,9 @@ begin
     Say(frmMain.RegisterWithSystem(False));
     Exit;
   end;
-  if (ParamCount >= 1) and (ParamStr(1) <> '') and (ParamStr(1)[1] <> '-') then
-    frmMain.LoadFile(ExpandFileName(ParamStr(1)));
+  if (ParamStr(1) = '--edit') and (ParamStr(2) <> '') then
+    frmMain.LoadFile(ExpandFileName(ParamStr(2)));
+  { lets a reader find this window instead of opening a second editor }
+  TEditorPresence.Create(frmMain, @frmMain.DocumentFile);
   Application.Run;
 end.

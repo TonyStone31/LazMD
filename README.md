@@ -2,9 +2,10 @@
 
 ### A small Markdown editor for Linux, Windows and macOS.
 
-Open a `.md` file and it shows rendered - headings, lists, tables, images,
-code - and you edit it right there, the way you would in a word processor.
-One document per window, in three modes from the **Mode** menu:
+Open a `.md` file in the editor and it shows rendered - headings, lists,
+tables, images, code - and you edit it right there, the way you would in a
+word processor. One document per window, in three modes from the **Mode**
+menu:
 
 - **Rendered** (Ctrl+1) — type into the page itself. Ctrl+B, Ctrl+I and
   Ctrl+Shift+X for bold, italic and strikethrough, Ctrl+E for inline code,
@@ -54,6 +55,21 @@ association), [FileEye](https://github.com/TonyStone31/FileEye) (file
 change events) and [InfoBarToast](https://github.com/TonyStone31/InfoBarToast)
 (the bar and the notices).
 
+## Reader
+
+Opening a file or a folder from the file manager or the command line
+shows it read-only, with a tree of the folder's documents on the left:
+Markdown files, and `.diff` and `.patch` files, which are shown colored
+the way a `diff` block is. A file opens with its git project as the top of
+the tree and the file selected. **Up** widens the tree by one folder, and
+the box above the tree narrows it to the file names that match. Folders
+such as `.git`, `lib`, `backup` and `node_modules` are left out, and so
+are folders with no documents in them.
+
+**Edit** or F4 opens the document in the editor, or brings its editor
+forward when one is already open. When the file is saved, the reader
+shows the new text.
+
 ## Install
 
 Download the file for your system from the
@@ -82,7 +98,8 @@ The same from a terminal:
 ./lazmd --unregister
 ```
 
-Command line: `lazmd FILE` opens a file; each launch is its own window.
+Command line: `lazmd FILE` or `lazmd FOLDER` opens the reader, and
+`lazmd --edit FILE` opens the editor. Each launch is its own window.
 
 ## Build
 

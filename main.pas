@@ -8,7 +8,7 @@
   blocks it touched, so opening, reading and saving a file never
   reformats a byte of it.
 
-  lazmd FILE          opens FILE.
+  lazmd --edit FILE   opens FILE here; lazmd FILE opens the reader.
   lazmd --register    registers .md with the desktop and exits.
   lazmd --unregister  removes that registration and exits.
 
@@ -159,6 +159,8 @@ type
     procedure FitSource;
   public
     procedure LoadFile(const AFileName: string);
+    { the file being edited, '' for a new document }
+    function DocumentFile: string;
     { used by the --register / --unregister command line too }
     function RegisterWithSystem(AInstall: boolean): string;
   end;
@@ -171,7 +173,7 @@ implementation
 {$R *.lfm}
 
 uses
-  Math, IniFiles, LazFileUtils, URIParser, Process, InkDraw, InkMarkdown, InkTouch, MDSource, ImageInsert;
+  Math, IniFiles, LazFileUtils, URIParser, Process, InkDraw, InkMarkdown, InkTouch, MDSource, ImageInsert, NemoAction;
 
   { ------------------------------------------------------------------ startup }
 
@@ -248,6 +250,11 @@ begin
     Caption := DisplayName + ' - LazMD';
     lblFile.Caption := '<b>' + HTMLEscape(DisplayName) + '</b>';
   end;
+end;
+
+function TfrmMain.DocumentFile: string;
+begin
+  Result := FFile;
 end;
 
 procedure TfrmMain.LoadFile(const AFileName: string);
@@ -958,6 +965,7 @@ end;
 function TfrmMain.RegisterWithSystem(AInstall: boolean): string;
 var
   R: TFileAssResult;
+  Folders: string;
   {$IFDEF LINUX}
   CmdOut: string;
   {$ENDIF}
@@ -968,7 +976,15 @@ begin
     R := FileAss.UnregisterAll;
   if not R.Succeeded then Exit(R.Message);
   if not AInstall then
+  begin
+    RemoveNemoActions;
     Exit('The system file association for .md is removed.');
+  end;
+  { the file manager's "Open in LazMD" on folders; a failure here leaves
+    the .md association in place and is reported with it }
+  Folders := InstallNemoActions(FileAss.ExecutablePath);
+  if Folders <> '' then
+    Exit('The system file association for .md is created, but the folder action is not: ' + Folders);
   Result := 'The system file association for .md is created. To make LazMD the default program, use Open With in your file manager.';
   {$IFDEF LINUX}
   { FileAss registers without changing the default program; this menu item
