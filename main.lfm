@@ -257,6 +257,7 @@ object frmMain: TfrmMain
       Top = 38
       Width = 920
       Align = alClient
+      CopyAs = icMarkdown
       Font.Height = -15
       ParentFont = False
       ParagraphSpacing = True

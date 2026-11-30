@@ -42,6 +42,8 @@ type
 function IsDocFile(const FileName: string): boolean;
 function IsDiffFile(const FileName: string): boolean;
 function IsSkippedFolder(const Name: string): boolean;
+{ the kernel's own folders, which hold no documents and endless files }
+function IsSystemFolder(const Dir: string): boolean;
 { the nearest folder above FileName that holds a .git entry, else its own folder }
 function ProjectRootOf(const FileName: string): string;
 { a folder is its own top; a file starts the tree at its project }
@@ -128,23 +130,25 @@ begin
     Result := ProjectRootOf(Path);
 end;
 
-procedure ScanDocs(const Root: string; Docs: TStrings; Stop: PBoolean);
+function IsSystemFolder(const Dir: string): boolean;
+var
+  D: string;
+begin
+  {$IFDEF UNIX}
+  D := IncludeTrailingPathDelimiter(Dir);
+  Result := (D = '/proc/') or (D = '/sys/') or (D = '/dev/') or (D = '/run/');
+  {$ELSE}
+  Result := False;
+  {$ENDIF}
+end;
 
-{ the kernel's own folders hold no documents and endless files }
-  function SystemFolder(const Dir: string): boolean;
-  begin
-    {$IFDEF UNIX}
-    Result := (Dir = '/proc/') or (Dir = '/sys/') or (Dir = '/dev/') or (Dir = '/run/');
-    {$ELSE}
-    Result := False;
-    {$ENDIF}
-  end;
+procedure ScanDocs(const Root: string; Docs: TStrings; Stop: PBoolean);
 
   procedure Walk(const Dir, Rel: string);
   var
     Info: TSearchRec;
   begin
-    if ((Stop <> nil) and Stop^) or SystemFolder(Dir) then Exit;
+    if ((Stop <> nil) and Stop^) or IsSystemFolder(Dir) then Exit;
     if FindFirst(Dir + AllFilesMask, faAnyFile, Info) <> 0 then
     begin
       FindClose(Info);

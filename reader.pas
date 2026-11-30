@@ -31,18 +31,22 @@ type
     lblRoot, lblCount: TLabel;
     edFilter: TEdit;
     tvDocs: TTreeView;
-    lblFile: TInkLabel;
+    lblFile, lblDetails: TInkLabel;
+    DetailsTimer: TTimer;
+    miMarkRead: TMenuItem;
     reDoc: TInkRichEdit;
     mnuReader: TMainMenu;
     mnuFile, mnuView: TMenuItem;
     miOpenFolder, miEditDoc, miSep1, miRegister, miUnregister, miFolderAdd, miFolderRemove, miSep2, miQuit: TMenuItem;
     miRefresh, miUp, miCollapse, miSep3, miFilter, miFind, miSep4, miZoomIn, miZoomOut, miZoomReset: TMenuItem;
     dlgFolder: TSelectDirectoryDialog;
+    pmTree: TPopupMenu;
+    miTreeShow, miTreeOpenFolder, miTreeEdit: TMenuItem;
     ilTree: TImageList;
-    Eye: TFileEye;
+    Eye, TreeEye: TFileEye;
     Bar: TInfoBar;
     Toast: TToast;
-    ScanTimer, FilterTimer: TTimer;
+    ScanTimer, FilterTimer, TreeTimer: TTimer;
     WindowStorage: TIniPropStorage;
 
     procedure FormCreate(Sender: TObject);
@@ -65,7 +69,19 @@ type
     procedure FilterTimerTick(Sender: TObject);
     procedure ScanTimerTick(Sender: TObject);
     procedure TreeKeyDown(Sender: TObject; var Key: word; Shift: TShiftState);
+    procedure TreeContextPopup(Sender: TObject; MousePos: TPoint; var Handled: boolean);
+    procedure TreeShowClick(Sender: TObject);
+    procedure TreeOpenFolderClick(Sender: TObject);
     procedure TreeSelect(Sender: TObject);
+    procedure TreeDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState; var DefaultDraw: boolean);
+    procedure TreeDrawBadge(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState; Stage: TCustomDrawStage;
+      var PaintImages, DefaultDraw: boolean);
+    procedure DetailsTimerTick(Sender: TObject);
+    procedure MarkReadClick(Sender: TObject);
+    procedure TreeEyeChange(Sender: TObject; const FileName: string; Change: TFileEyeChange);
+    procedure TreeEyeFolderChange(Sender: TObject; const FileName: string; Change: TFileEyeChange);
+    procedure TreeEyeSkipFolder(Sender: TObject; const Folder: string; var Skip: boolean);
+    procedure TreeTimerTick(Sender: TObject);
     procedure PageLinkClick(Sender: TObject; const URL: string);
     procedure DocZoom(Sender: TObject);
     procedure EyeChange(Sender: TObject; const FileName: string; Change: TFileEyeChange);
@@ -80,20 +96,37 @@ type
     FOpen: TStringList;    // the folders left open, relative, kept across refreshes
     FFiltered: boolean;    // the tree was last filled through a filter
     FScan: TDocScan;
+    FQuietScan: boolean;   // the scan runs because watching lost track. The view stays as it is.
+    FNew: TStringList;     // documents that came while the tree was shown, until read
+    FChanged: TStringList; // documents whose text changed while the tree was shown, until read
+    FCameFiles: TStringList; // documents created, deleted or renamed since the tree was last updated
+    FGoneFolders: TStringList; // folders deleted or moved away since then
+    FLostTrack: boolean;   // the watcher missed changes: look again
+    FFirstCame, FLastCame: QWord;
     FFilling: boolean;     // selection changes of our own making
     FLaunched: TList;      // editor processes started from here
     FLaunchFile: string;
     FLaunchTime: QWord;
     procedure LoadTreeImages;
     procedure StopScan;
-    procedure StartScan;
-    procedure FillTree;
+    procedure StartScan(Quiet: boolean = False);
+    procedure WatchRoot;
+    procedure NoteTreeChange;
+    procedure ApplyTreeChanges;
+    procedure UpdateDocs(List: TStrings);
+    procedure FillTree(KeepView: boolean = False);
+    function NodePath(Node: TTreeNode): string;
+    function NodeAt(const Path: string): TTreeNode;
     procedure KeepOpenFolders;
     procedure ShowTitle;
     procedure ShowEmpty;
     procedure KeepLastDocument;
     procedure SelectFile(const FileName: string);
     function NodeFile(Node: TTreeNode): string;
+    function IsUnread(const RelPath: string): boolean;
+    procedure MarkChanged(const RelPath: string);
+    { the panel under the tree: the picked document or folder }
+    procedure ShowDetails;
     function FileNode(const FileName: string): TTreeNode;
     function FolderPath(Node: TTreeNode): string;
     function RelativeName(const FileName: string): string;
@@ -101,6 +134,8 @@ type
     function ReadSetting(const Section, Key, Default: string): string;
     procedure WriteSetting(const Section, Key, Value: string);
   public
+    { new and changed documents not read yet: at Prefix and below, or all }
+    function UnreadBelow(const Prefix: string): integer;
     { a folder becomes the top; a file is shown, the tree at its project }
     procedure OpenPath(const Path: string);
     procedure SetRoot(const ARoot: string);
@@ -111,6 +146,8 @@ type
     { looks for documents again and reloads the one shown (F5) }
     procedure Refresh;
     function Scanning: boolean;
+    { True for a document that came while the tree was shown, not read yet }
+    function IsNew(const RelPath: string): boolean;
     property Root: string read FRoot;
     property DocumentFile: string read FFile;
     property Docs: TStringList read FDocs;
@@ -124,7 +161,7 @@ implementation
 {$R *.lfm}
 
 uses
-  IniFiles, LazFileUtils, URIParser, InkDraw, InkTouch, MDSource, EditLock, SystemLinks,
+  IniFiles, LazFileUtils, URIParser, ShowInFolder, DocDetails, Math, DateUtils, InkDraw, InkTouch, MDSource, EditLock, SystemLinks,
   EditBtn; // links the LCL's folder and page pictures the tree uses
 
 const
@@ -143,6 +180,19 @@ begin
   FOpen := TStringList.Create;
   FOpen.Sorted := True;
   FOpen.CaseSensitive := True;
+  FNew := TStringList.Create;
+  FNew.CaseSensitive := True;
+  FNew.UseLocale := False;
+  FNew.Sorted := True;
+  FChanged := TStringList.Create;
+  FChanged.CaseSensitive := True;
+  FChanged.UseLocale := False;
+  FChanged.Sorted := True;
+  FChanged.Duplicates := dupIgnore;
+  FCameFiles := TStringList.Create;
+  FCameFiles.Sorted := True;
+  FCameFiles.CaseSensitive := True;
+  FGoneFolders := TStringList.Create;
   FLaunched := TList.Create;
   WindowStorage.IniFileName := GetAppConfigFile(False, True);
   reDoc.Zoom := StrToIntDef(ReadSetting(SettingsReader, 'Zoom', '100'), 100);
@@ -163,6 +213,10 @@ begin
   for I := 0 to FLaunched.Count - 1 do
     TProcess(FLaunched[I]).Free;
   FLaunched.Free;
+  FGoneFolders.Free;
+  FCameFiles.Free;
+  FNew.Free;
+  FChanged.Free;
   FOpen.Free;
   FShown.Free;
   FDocs.Free;
@@ -359,9 +413,12 @@ begin
     KeepLastDocument;
     { the open folders are named from the old top }
     FOpen.Clear;
+    FNew.Clear;
+    FChanged.Clear;
     tvDocs.Items.Clear;
   end;
   FRoot := ARoot;
+  WatchRoot;
   lblRoot.Caption := ExtractFileName(ExcludeTrailingPathDelimiter(FRoot));
   if lblRoot.Caption = '' then lblRoot.Caption := FRoot;
   lblRoot.Hint := FRoot;
@@ -400,11 +457,12 @@ begin
   FreeAndNil(FScan);
 end;
 
-procedure TfrmReader.StartScan;
+procedure TfrmReader.StartScan(Quiet: boolean);
 begin
   StopScan;
   if FRoot = '' then Exit;
-  lblCount.Caption := 'Looking for documents...';
+  FQuietScan := Quiet;
+  if not Quiet then lblCount.Caption := 'Looking for documents...';
   FScan := TDocScan.Create(FRoot);
   ScanTimer.Enabled := True;
 end;
@@ -428,6 +486,12 @@ begin
     Exit;
   end;
   ScanTimer.Enabled := False;
+  if FQuietScan then
+  begin
+    UpdateDocs(FScan.Docs);
+    FreeAndNil(FScan);
+    Exit;
+  end;
   FDocs.Assign(FScan.Docs);
   FreeAndNil(FScan);
   FillTree;
@@ -450,6 +514,279 @@ begin
   end
   else
     ShowEmpty;
+end;
+
+{ ------------------------------------------------------ watching the tree }
+
+{ The whole tree is watched, so documents that come, go or move show up
+  without F5. The changes are gathered and the tree updated once a burst
+  is over. }
+procedure TfrmReader.WatchRoot;
+begin
+  if (TreeEye.Path = FRoot) and TreeEye.Enabled then Exit;
+  TreeEye.Enabled := False;
+  FCameFiles.Clear;
+  FGoneFolders.Clear;
+  FLostTrack := False;
+  TreeTimer.Enabled := False;
+  TreeEye.Path := FRoot;
+  TreeEye.Enabled := FRoot <> '';
+end;
+
+procedure TfrmReader.TreeEyeSkipFolder(Sender: TObject; const Folder: string; var Skip: boolean);
+begin
+  Skip := IsSkippedFolder(ExtractFileName(Folder)) or IsSystemFolder(Folder);
+end;
+
+{ a change to a file's contents leaves the tree as it is }
+procedure TfrmReader.TreeEyeChange(Sender: TObject; const FileName: string; Change: TFileEyeChange);
+begin
+  if not IsDocFile(FileName) or not InsideRoot(FileName) then Exit;
+  if Change = fcChanged then
+  begin
+    MarkChanged(RelativeName(FileName));
+    Exit;
+  end;
+  FCameFiles.Add(RelativeName(FileName));
+  NoteTreeChange;
+end;
+
+{ The documents in a folder that came are reported one by one. Those in a
+  folder that went are not. fcChanged on the top means changes were lost. }
+procedure TfrmReader.TreeEyeFolderChange(Sender: TObject; const FileName: string; Change: TFileEyeChange);
+begin
+  if Change = fcCreated then Exit;
+  if (Change = fcChanged) or (FileName = FRoot) then FLostTrack := True
+  else if InsideRoot(FileName) then
+    FGoneFolders.Add(RelativeName(FileName));
+  NoteTreeChange;
+end;
+
+procedure TfrmReader.NoteTreeChange;
+begin
+  FLastCame := GetTickCount64;
+  if not TreeTimer.Enabled then
+  begin
+    FFirstCame := FLastCame;
+    TreeTimer.Enabled := True;
+  end;
+end;
+
+{ once the changes stop for a moment, and at least once a second while
+  they go on }
+procedure TfrmReader.TreeTimerTick(Sender: TObject);
+var
+  Tick: QWord;
+begin
+  if FScan <> nil then Exit;
+  Tick := GetTickCount64;
+  if (Tick - FLastCame < 300) and (Tick - FFirstCame < 1000) then Exit;
+  TreeTimer.Enabled := False;
+  ApplyTreeChanges;
+end;
+
+{ The documents as they are now: a file reported is checked on disk, so
+  the order of the events does not matter. }
+procedure TfrmReader.ApplyTreeChanges;
+var
+  List: TStringList;
+  Folder, S: string;
+  I: integer;
+begin
+  if FLostTrack then
+  begin
+    FLostTrack := False;
+    FCameFiles.Clear;
+    FGoneFolders.Clear;
+    StartScan(True);
+    Exit;
+  end;
+  List := TStringList.Create;
+  try
+    List.CaseSensitive := True;
+    List.UseLocale := False;
+    List.Sorted := True;
+    List.Duplicates := dupIgnore;
+    List.AddStrings(FDocs);
+    for Folder in FGoneFolders do
+      for I := List.Count - 1 downto 0 do
+        if Pos(Folder + PathDelim, List[I]) = 1 then List.Delete(I);
+    for S in FCameFiles do
+      if FileExists(IncludeTrailingPathDelimiter(FRoot) + S) then
+      begin
+        // saved by writing a copy and renaming it over the old one
+        if FDocs.IndexOf(S) >= 0 then MarkChanged(S);
+        List.Add(S);
+      end
+      else
+      begin
+        I := List.IndexOf(S);
+        if I >= 0 then List.Delete(I);
+      end;
+    FCameFiles.Clear;
+    FGoneFolders.Clear;
+    List.Sorted := False;
+    SortDocs(List);
+    UpdateDocs(List);
+  finally
+    List.Free;
+  end;
+end;
+
+{ takes a new list of the documents, marks those that were not there before,
+  and builds the tree again with the reader's view kept }
+procedure TfrmReader.UpdateDocs(List: TStrings);
+var
+  Old: TStringList;
+  I: integer;
+begin
+  if List.Equals(FDocs) then Exit;
+  Old := TStringList.Create;
+  try
+    Old.CaseSensitive := True;
+    Old.UseLocale := False;
+    Old.Sorted := True;
+    Old.AddStrings(FDocs);
+    for I := 0 to List.Count - 1 do
+      if Old.IndexOf(List[I]) < 0 then FNew.Add(List[I]);
+  finally
+    Old.Free;
+  end;
+  FDocs.Assign(List);
+  for I := FNew.Count - 1 downto 0 do
+    if FDocs.IndexOf(FNew[I]) < 0 then FNew.Delete(I);
+  for I := FChanged.Count - 1 downto 0 do
+    if FDocs.IndexOf(FChanged[I]) < 0 then FChanged.Delete(I);
+  FillTree(True);
+  ShowTitle;
+  ShowDetails;
+end;
+
+function TfrmReader.IsNew(const RelPath: string): boolean;
+begin
+  Result := FNew.IndexOf(RelPath) >= 0;
+end;
+
+function TfrmReader.IsUnread(const RelPath: string): boolean;
+begin
+  Result := (FNew.IndexOf(RelPath) >= 0) or (FChanged.IndexOf(RelPath) >= 0);
+end;
+
+function TfrmReader.UnreadBelow(const Prefix: string): integer;
+
+  function CountIn(List: TStringList; Other: TStringList): integer;
+  var
+    I: integer;
+  begin
+    Result := 0;
+    I := 0;
+    if Prefix <> '' then List.Find(Prefix, I);
+    while (I < List.Count) and ((Prefix = '') or (Pos(Prefix, List[I]) = 1)) do
+    begin
+      // a document both new and changed counts once
+      if (Other = nil) or (Other.IndexOf(List[I]) < 0) then Inc(Result);
+      Inc(I);
+    end;
+  end;
+
+begin
+  Result := CountIn(FNew, nil) + CountIn(FChanged, FNew);
+end;
+
+procedure TfrmReader.MarkChanged(const RelPath: string);
+begin
+  if (FDocs.IndexOf(RelPath) < 0) or (FNew.IndexOf(RelPath) >= 0) then Exit;
+  FChanged.Add(RelPath);
+  tvDocs.Invalidate;
+  ShowTitle;
+  ShowDetails;
+end;
+
+{ a new or changed document is bold until it is read, and so are the
+  folders above it }
+procedure TfrmReader.TreeDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState; var DefaultDraw: boolean);
+var
+  Marked: boolean;
+begin
+  if (FNew.Count = 0) and (FChanged.Count = 0) then Exit;
+  if Node.Data <> nil then Marked := IsUnread(FShown[PtrUInt(Node.Data) - 1])
+  else
+    Marked := UnreadBelow(FolderPath(Node) + PathDelim) > 0;
+  if Marked then Sender.Canvas.Font.Style := Sender.Canvas.Font.Style + [fsBold];
+end;
+
+{ After the row is drawn: a folder shows how many documents below it are
+  unread, as a mail program does, and a document says new or changed. }
+procedure TfrmReader.TreeDrawBadge(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState; Stage: TCustomDrawStage;
+  var PaintImages, DefaultDraw: boolean);
+var
+  Badge, Rel: string;
+  Count, W, H, X, Y: integer;
+  Row: TRect;
+  Fill: TColor;
+begin
+  if Stage <> cdPostPaint then Exit;
+  if (FNew.Count = 0) and (FChanged.Count = 0) then Exit;
+  if Node.Data = nil then
+  begin
+    Count := UnreadBelow(FolderPath(Node) + PathDelim);
+    if Count = 0 then Exit;
+    Badge := IntToStr(Count);
+    Fill := $00B5772C; // blue
+  end
+  else
+  begin
+    Rel := FShown[PtrUInt(Node.Data) - 1];
+    if FNew.IndexOf(Rel) >= 0 then
+    begin
+      Badge := 'new';
+      Fill := $00609F2E; // green
+    end
+    else if FChanged.IndexOf(Rel) >= 0 then
+    begin
+      Badge := 'changed';
+      Fill := $00227ED3; // orange
+    end
+    else
+      Exit;
+  end;
+  Row := Node.DisplayRect(False);
+  with Sender.Canvas do
+  begin
+    Font.Style := [fsBold];
+    Font.Height := -Max(9, (Row.Bottom - Row.Top) * 3 div 5);
+    W := TextWidth(Badge) + 12;
+    H := TextHeight(Badge) + 2;
+    X := Sender.ClientWidth - W - 6;
+    Y := (Row.Top + Row.Bottom - H) div 2;
+    Brush.Color := Fill;
+    Pen.Color := Fill;
+    RoundRect(X, Y, X + W, Y + H, H, H);
+    Brush.Style := bsClear;
+    Font.Color := clWhite;
+    TextOut(X + 6, Y + 1, Badge);
+    Brush.Style := bsSolid;
+  end;
+end;
+
+{ a node's place, to find it again in a rebuilt tree: a document by its
+  path, a folder by its path and a delimiter }
+function TfrmReader.NodePath(Node: TTreeNode): string;
+begin
+  if Node = nil then Result := ''
+  else if Node.Data <> nil then
+    Result := FShown[PtrUInt(Node.Data) - 1]
+  else
+    Result := FolderPath(Node) + PathDelim;
+end;
+
+function TfrmReader.NodeAt(const Path: string): TTreeNode;
+begin
+  Result := nil;
+  if Path = '' then Exit;
+  Result := tvDocs.Items.GetFirstNode;
+  while (Result <> nil) and (NodePath(Result) <> Path) do
+    Result := Result.GetNext;
 end;
 
 { the folder's path from the top, as the scan names it }
@@ -481,14 +818,18 @@ end;
 
 { Builds the tree from the filtered list. The list is sorted with a
   folder's contents together, so a stack of the open folders is enough. }
-procedure TfrmReader.FillTree;
+procedure TfrmReader.FillTree(KeepView: boolean);
 var
   Folders, Reopen: array of TTreeNode;
   Parts: TStringArray;
   I, Depth, K: integer;
   Folder, Node: TTreeNode;
-  Path: string;
+  Path, Picked, AtTop: string;
 begin
+  { with KeepView the tree changed under the reader: the same node stays
+    picked and the same one at the top, nothing opens by itself }
+  Picked := NodePath(tvDocs.Selected);
+  AtTop := NodePath(tvDocs.TopItem);
   KeepOpenFolders;
   FilterDocs(FDocs, FShown, edFilter.Text);
   FFiltered := Trim(edFilter.Text) <> '';
@@ -548,7 +889,23 @@ begin
     lblCount.Caption := '1 document'
   else
     lblCount.Caption := Format('%d documents', [FDocs.Count]);
-  SelectFile(FFile);
+  if TreeEye.Rescanning then lblCount.Hint := 'New documents are looked for every few seconds.'
+  else if TreeEye.Enabled then
+    lblCount.Hint := 'New documents show up as they are made.'
+  else
+    lblCount.Hint := '';
+  if not KeepView then SelectFile(FFile)
+  else
+  begin
+    FFilling := True;
+    try
+      tvDocs.Selected := NodeAt(Picked);
+      Node := NodeAt(AtTop);
+      if Node <> nil then tvDocs.TopItem := Node;
+    finally
+      FFilling := False;
+    end;
+  end;
   if FFile = '' then ShowEmpty;
 end;
 
@@ -609,6 +966,7 @@ begin
   if FFilling then Exit;
   FileName := NodeFile(tvDocs.Selected);
   if (FileName <> '') and (FileName <> FFile) then ShowDocument(FileName);
+  ShowDetails;
 end;
 
 { Enter on a document moves to the page. On a folder it opens or closes it. }
@@ -688,6 +1046,7 @@ begin
     Caption := lblRoot.Caption + ' - LazMD Reader'
   else
     Caption := 'LazMD Reader';
+  if UnreadBelow('') > 0 then Caption := Format('(%d) %s', [UnreadBelow(''), Caption]);
   if FFile = '' then lblFile.Caption := ' '
   else if FGone then
     lblFile.Caption := '<b>' + HTMLEscape(RelativeName(FFile)) + '</b> <font color="#C0392B">(deleted on disk)</font>'
@@ -728,6 +1087,12 @@ begin
   if KeepPlace then reDoc.ScrollTo(Y);
   FFile := FileName;
   FGone := False;
+  if InsideRoot(FFile) and IsUnread(RelativeName(FFile)) then
+  begin
+    if IsNew(RelativeName(FFile)) then FNew.Delete(FNew.IndexOf(RelativeName(FFile)));
+    if FChanged.IndexOf(RelativeName(FFile)) >= 0 then FChanged.Delete(FChanged.IndexOf(RelativeName(FFile)));
+    tvDocs.Invalidate;
+  end;
   Eye.Path := FFile;
   Eye.Enabled := True;
   ShowTitle;
@@ -810,6 +1175,145 @@ begin
 end;
 
 { ------------------------------------------------------------ the editor }
+
+{ Right click: the row under the pointer is picked first, as file managers
+  do. A document offers Show in Folder, a folder offers Open Folder. }
+procedure TfrmReader.TreeContextPopup(Sender: TObject; MousePos: TPoint; var Handled: boolean);
+var
+  Node: TTreeNode;
+begin
+  if (MousePos.X >= 0) and (MousePos.Y >= 0) then
+  begin
+    Node := tvDocs.GetNodeAt(MousePos.X, MousePos.Y);
+    if Node = nil then
+    begin
+      Handled := True;
+      Exit;
+    end;
+    if Node <> tvDocs.Selected then tvDocs.Selected := Node;
+  end;
+  Node := tvDocs.Selected;
+  if Node = nil then
+  begin
+    Handled := True;
+    Exit;
+  end;
+  miTreeShow.Visible := Node.Data <> nil;
+  miTreeOpenFolder.Visible := Node.Data = nil;
+  miTreeEdit.Visible := (Node.Data <> nil) and btnEdit.Enabled;
+end;
+
+procedure TfrmReader.TreeShowClick(Sender: TObject);
+var
+  Problem: string;
+begin
+  Problem := ShowFileInFolder(NodeFile(tvDocs.Selected));
+  if Problem <> '' then Toast.Show(Problem);
+end;
+
+procedure TfrmReader.TreeOpenFolderClick(Sender: TObject);
+var
+  Problem: string;
+begin
+  if (tvDocs.Selected = nil) or (tvDocs.Selected.Data <> nil) then Exit;
+  Problem := OpenFolder(IncludeTrailingPathDelimiter(FRoot) + FolderPath(tvDocs.Selected));
+  if Problem <> '' then Toast.Show(Problem);
+end;
+
+{ The panel under the tree. For a document: where it is, its size, lines
+  and words, and when it was changed and made. For a folder: its documents
+  and the newest change among them. The times stay fresh by the timer. }
+procedure TfrmReader.ShowDetails;
+const
+  Gray = '<font color="#7F8C8D">';
+var
+  Node: TTreeNode;
+  FileName, Rel, SizeLine, Prefix, Newest, Lines: string;
+  Facts, Other: TFileFacts;
+  LineCount, WordCount, I, Count: integer;
+  NewestTime: TDateTime;
+begin
+  Node := tvDocs.Selected;
+  if Node = nil then
+  begin
+    lblDetails.Caption := Gray + 'Pick a document to see its details.</font>';
+    Exit;
+  end;
+  if Node.Data <> nil then
+  begin
+    FileName := NodeFile(Node);
+    Rel := RelativeName(FileName);
+    Facts := GetFileFacts(FileName);
+    Lines := '<b>' + HTMLEscape(ExtractFileName(FileName)) + '</b>';
+    if FNew.IndexOf(Rel) >= 0 then Lines := Lines + ' <font color="#2E9F60">new</font>'
+    else if FChanged.IndexOf(Rel) >= 0 then Lines := Lines + ' <font color="#D37E22">changed</font>';
+    if ExtractFileDir(Rel) <> '' then Lines := Lines + '<br>' + Gray + 'in</font> ' + HTMLEscape(ExtractFileDir(Rel));
+    if not Facts.Found then
+    begin
+      lblDetails.Caption := Lines + '<br><font color="#C0392B">not on disk any more</font>';
+      Exit;
+    end;
+    SizeLine := SizeText(Facts.Size);
+    if Facts.Size <= 4 * 1024 * 1024 then
+    begin
+      try
+        CountText(ReadMarkdownFile(FileName), LineCount, WordCount);
+        SizeLine := SizeLine + Format(', %d lines, %d words', [LineCount, WordCount]);
+      except
+        // unreadable for now: the size alone
+      end;
+    end;
+    Lines := Lines + '<br>' + SizeLine + '<br>' + Gray + 'Modified</font> ' + HowLongAgo(Facts.Modified, Now) + Gray + ', ' +
+      FormatDateTime('d mmm yyyy hh:nn', Facts.Modified) + '</font>';
+    if Facts.HasCreated then
+      Lines := Lines + '<br>' + Gray + 'Created</font> ' + HowLongAgo(Facts.Created, Now) + Gray + ', ' +
+        FormatDateTime('d mmm yyyy hh:nn', Facts.Created) + '</font>';
+    lblDetails.Caption := Lines;
+    Exit;
+  end;
+  Prefix := FolderPath(Node) + PathDelim;
+  Count := 0;
+  Newest := '';
+  NewestTime := 0;
+  for I := 0 to FDocs.Count - 1 do
+  begin
+    if Pos(Prefix, FDocs[I]) <> 1 then Continue;
+    Inc(Count);
+    // the newest change, looked for in folders of a sensible size
+    if Count <= 500 then
+    begin
+      Other := GetFileFacts(IncludeTrailingPathDelimiter(FRoot) + FDocs[I]);
+      if Other.Found and (Other.Modified > NewestTime) then
+      begin
+        NewestTime := Other.Modified;
+        Newest := FDocs[I];
+      end;
+    end;
+  end;
+  Lines := '<b>' + HTMLEscape(Node.Text) + '</b><br>';
+  if Count = 1 then Lines := Lines + '1 document'
+  else
+    Lines := Lines + Format('%d documents', [Count]);
+  if UnreadBelow(Prefix) > 0 then Lines := Lines + Format(', <font color="#2C77B5">%d unread</font>', [UnreadBelow(Prefix)]);
+  if Newest <> '' then
+    Lines := Lines + '<br>' + Gray + 'Latest change</font> ' + HowLongAgo(NewestTime, Now) + '<br>' + Gray +
+      HTMLEscape(Copy(Newest, Length(Prefix) + 1, MaxInt)) + '</font>';
+  lblDetails.Caption := Lines;
+end;
+
+procedure TfrmReader.DetailsTimerTick(Sender: TObject);
+begin
+  if Visible and (WindowState <> wsMinimized) then ShowDetails;
+end;
+
+procedure TfrmReader.MarkReadClick(Sender: TObject);
+begin
+  FNew.Clear;
+  FChanged.Clear;
+  tvDocs.Invalidate;
+  ShowTitle;
+  ShowDetails;
+end;
 
 procedure TfrmReader.EditClick(Sender: TObject);
 begin

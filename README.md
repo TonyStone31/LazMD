@@ -66,19 +66,36 @@ the tree and the file selected. A folder opens with the document last read
 there, else its README. **Up** (Alt+Up) widens the tree by one folder,
 **Refresh** (F5) looks again and reloads the document shown, and
 **File → Open Folder** (Ctrl+O) picks another folder.
+Right-click a document for **Show in Folder**, which opens the file
+manager with it picked out, or a folder for **Open Folder**.
+
+While the tree is open, documents that are added or changed get a **new**
+or **changed** mark, and each folder shows how many unread documents are
+below it, the way a mail program does. Reading one clears it, and
+**View → Mark All Read** clears them all. The window title shows the total.
+The panel under the tree gives the picked document's size, lines and
+words, and when it was modified and created. For a folder it gives the
+number of documents and the latest change.
 
 The box above the tree (Ctrl+L) narrows it to the file names that match.
 With a `/` in it, the folder names count too: `lazmd/read` finds
 `LazMD/README.md`. Folders such as `.git`, `lib`, `backup`, `build`,
 `dist` and `node_modules` are left out, and so are folders with no
 documents in them. The tree is filled in the background, so a big folder
-does not hold up the window.
+does not hold up the window. It also follows the folder: documents made,
+deleted or renamed by other programs appear and go within a second, and new
+ones are shown in bold until you read them.
 
 Enter on a document moves to the page, Escape goes back to the tree, and
 F6 switches between them. **Open in Editor** (F4) opens the document in
 the editor, or brings its editor forward when one is already open. When
 the file is saved, the reader shows the new text. The window, the width of
 the tree and the zoom are kept for the next time.
+
+Copying from the page, in the reader or in Rendered, puts the selection's
+Markdown on the clipboard with its HTML beside it. A GitHub or GitLab
+comment box gets the Markdown, and a word processor or a mail gets the
+formatting. Right-click, **Copy as plain text**, copies the words alone.
 
 ## Install
 

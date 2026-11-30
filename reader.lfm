@@ -104,8 +104,24 @@ object frmReader: TfrmReader
       ReadOnly = True
       RowSelect = True
       TabOrder = 2
+      OnContextPopup = TreeContextPopup
+      OnAdvancedCustomDrawItem = TreeDrawBadge
+      OnCustomDrawItem = TreeDrawItem
+      PopupMenu = pmTree
       OnKeyDown = TreeKeyDown
       OnSelectionChanged = TreeSelect
+    end
+    object lblDetails: TInkLabel
+      Left = 8
+      Height = 104
+      Top = 630
+      Width = 304
+      Align = alBottom
+      AutoSize = False
+      BorderSpacing.Left = 8
+      BorderSpacing.Top = 6
+      BorderSpacing.Right = 8
+      WordWrap = True
     end
     object lblCount: TLabel
       Left = 8
@@ -175,6 +191,7 @@ object frmReader: TfrmReader
       Top = 38
       Width = 794
       Align = alClient
+      CopyAs = icMarkdown
       Font.Height = -15
       ParentFont = False
       ParagraphSpacing = True
@@ -245,6 +262,10 @@ object frmReader: TfrmReader
         Caption = '&Close All Folders'
         OnClick = CollapseClick
       end
+      object miMarkRead: TMenuItem
+        Caption = '&Mark All Read'
+        OnClick = MarkReadClick
+      end
       object miSep3: TMenuItem
         Caption = '-'
       end
@@ -295,6 +316,14 @@ object frmReader: TfrmReader
     Left = 880
     Top = 140
   end
+  object TreeEye: TFileEye
+    Recursive = True
+    OnChange = TreeEyeChange
+    OnFolderChange = TreeEyeFolderChange
+    OnSkipFolder = TreeEyeSkipFolder
+    Left = 960
+    Top = 140
+  end
   object Bar: TInfoBar
     OnAnswer = BarAnswer
     Left = 880
@@ -318,11 +347,40 @@ object frmReader: TfrmReader
     Left = 880
     Top = 380
   end
+  object DetailsTimer: TTimer
+    Interval = 20000
+    OnTimer = DetailsTimerTick
+    Left = 960
+    Top = 400
+  end
+  object TreeTimer: TTimer
+    Enabled = False
+    Interval = 100
+    OnTimer = TreeTimerTick
+    Left = 960
+    Top = 320
+  end
   object WindowStorage: TIniPropStorage
     StoredValues = <>
     IniSection = 'ReaderWindow'
     OnRestoreProperties = WindowRestored
     Left = 880
     Top = 440
+  end
+  object pmTree: TPopupMenu
+    Left = 880
+    Top = 520
+    object miTreeShow: TMenuItem
+      Caption = '&Show in Folder'
+      OnClick = TreeShowClick
+    end
+    object miTreeOpenFolder: TMenuItem
+      Caption = 'Open &Folder'
+      OnClick = TreeOpenFolderClick
+    end
+    object miTreeEdit: TMenuItem
+      Caption = 'Open in &Editor'
+      OnClick = EditClick
+    end
   end
 end

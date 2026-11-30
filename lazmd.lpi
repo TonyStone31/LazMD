@@ -82,6 +82,16 @@
         <UnitName Value="DocsTree"/>
       </Unit>
       <Unit>
+        <Filename Value="showinfolder.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="ShowInFolder"/>
+      </Unit>
+      <Unit>
+        <Filename Value="docdetails.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="DocDetails"/>
+      </Unit>
+      <Unit>
         <Filename Value="editlock.pas"/>
         <IsPartOfProject Value="True"/>
         <UnitName Value="EditLock"/>
