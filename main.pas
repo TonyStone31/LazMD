@@ -9,8 +9,9 @@
   reformats a byte of it.
 
   lazmd --edit FILE   opens FILE here; lazmd FILE opens the reader.
-  lazmd --register    registers .md with the desktop and exits.
-  lazmd --unregister  removes that registration and exits.
+  lazmd --register    registers .md with the desktop, adds "Open LazMD
+                      Here" to the file manager, and exits.
+  lazmd --unregister  removes both and exits.
 
   SPDX-License-Identifier: 0BSD; see LICENSE.
 }
@@ -24,7 +25,7 @@ uses
   Classes, SysUtils, Forms, Controls, Graphics, Dialogs, Menus, Buttons,
   ExtCtrls, StdCtrls, LCLIntf, LCLType, LazUTF8, IniPropStorage,
   InkRichEdit, InkCodeMemo, InkLabel,
-  FileAssMan, FATypes, FileEye, InfoBar, Toast;
+  FileEye, InfoBar, Toast;
 
 type
   TLazMDMode = (lmEdit, lmRaw);
@@ -60,7 +61,7 @@ type
   TfrmMain = class(TForm)
     mnuMain: TMainMenu;
     mnuFile: TMenuItem;
-    miNew, miOpen, miSave, miSaveAs, miSep1, miRegister, miUnregister, miSep2, miQuit: TMenuItem;
+    miNew, miOpen, miSave, miSaveAs, miSep1, miRegister, miUnregister, miFolderAdd, miFolderRemove, miSep2, miQuit: TMenuItem;
     mnuMode, mnuEdit: TMenuItem;
     miUndo, miRedo, miCut, miCopy, miPaste, miSelectAll, miFind: TMenuItem;
     miBold, miItalic, miStrike, miInlineCode, miLink, miImage: TMenuItem;
@@ -78,7 +79,6 @@ type
 
     dlgOpen: TOpenDialog;
     dlgSave: TSaveDialog;
-    FileAss: TFileAssMan;
     Eye: TFileEye;
     Bar: TInfoBar;
     Toast: TToast;
@@ -94,6 +94,7 @@ type
     procedure FileQuitClick(Sender: TObject);
     procedure RegisterClick(Sender: TObject);
     procedure UnregisterClick(Sender: TObject);
+    procedure FolderMenuClick(Sender: TObject);
     procedure ModeClick(Sender: TObject);
     procedure ToolsResize(Sender: TObject);
     procedure SplitClick(Sender: TObject);
@@ -161,8 +162,6 @@ type
     procedure LoadFile(const AFileName: string);
     { the file being edited, '' for a new document }
     function DocumentFile: string;
-    { used by the --register / --unregister command line too }
-    function RegisterWithSystem(AInstall: boolean): string;
   end;
 
 var
@@ -173,7 +172,7 @@ implementation
 {$R *.lfm}
 
 uses
-  Math, IniFiles, LazFileUtils, URIParser, Process, InkDraw, InkMarkdown, InkTouch, MDSource, ImageInsert, NemoAction;
+  Math, IniFiles, LazFileUtils, URIParser, InkDraw, InkMarkdown, InkTouch, MDSource, ImageInsert, SystemLinks;
 
   { ------------------------------------------------------------------ startup }
 
@@ -962,47 +961,20 @@ end;
 
 { -------------------------------------------------------- file association }
 
-function TfrmMain.RegisterWithSystem(AInstall: boolean): string;
-var
-  R: TFileAssResult;
-  Folders: string;
-  {$IFDEF LINUX}
-  CmdOut: string;
-  {$ENDIF}
-begin
-  FileAss.ExecutablePath := ExpandFileName(ParamStr(0));
-  if AInstall then R := FileAss.RegisterAll
-  else
-    R := FileAss.UnregisterAll;
-  if not R.Succeeded then Exit(R.Message);
-  if not AInstall then
-  begin
-    RemoveNemoActions;
-    Exit('The system file association for .md is removed.');
-  end;
-  { the file manager's "Open in LazMD" on folders; a failure here leaves
-    the .md association in place and is reported with it }
-  Folders := InstallNemoActions(FileAss.ExecutablePath);
-  if Folders <> '' then
-    Exit('The system file association for .md is created, but the folder action is not: ' + Folders);
-  Result := 'The system file association for .md is created. To make LazMD the default program, use Open With in your file manager.';
-  {$IFDEF LINUX}
-  { FileAss registers without changing the default program; this menu item
-    asks for the default, so set it with xdg-mime }
-  if RunCommand('/usr/bin/xdg-mime', ['default',
-    FileAss.ApplicationID + '.desktop', 'text/markdown'], CmdOut) then
-    Result := 'The system file association for .md is created; LazMD is the default program.';
-  {$ENDIF}
-end;
-
 procedure TfrmMain.RegisterClick(Sender: TObject);
 begin
-  Toast.Show(RegisterWithSystem(True));
+  Toast.Show(SetMarkdownAssociation(True));
 end;
 
 procedure TfrmMain.UnregisterClick(Sender: TObject);
 begin
-  Toast.Show(RegisterWithSystem(False));
+  Toast.Show(SetMarkdownAssociation(False));
+end;
+
+{ Tag 0 adds the file manager's folder item, Tag 1 removes it }
+procedure TfrmMain.FolderMenuClick(Sender: TObject);
+begin
+  Toast.Show(SetFolderMenu(TMenuItem(Sender).Tag = 0));
 end;
 
 { ---------------------------------------------------------- the raw colors }
@@ -1251,8 +1223,5 @@ begin
   inherited DoClose(CloseAction);
   CloseAction := caFree;
 end;
-
-initialization
-  RegisterClass(TFileAssMan);
 
 end.

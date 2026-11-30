@@ -334,6 +334,16 @@ object frmMain: TfrmMain
         Caption = 'Remove System File Association for .md'
         OnClick = UnregisterClick
       end
+      object miFolderAdd: TMenuItem
+        Caption = 'Add "Open LazMD Here" to the &File Manager'
+        Hint = 'An item for folders in the file manager''s right-click menu'
+        OnClick = FolderMenuClick
+      end
+      object miFolderRemove: TMenuItem
+        Caption = 'Remove "Open LazMD Here" from the File Manager'
+        Tag = 1
+        OnClick = FolderMenuClick
+      end
       object miSep2: TMenuItem
         Caption = '-'
       end
@@ -482,23 +492,6 @@ object frmMain: TfrmMain
     Options = [ofOverwritePrompt, ofEnableSizing, ofViewDetail]
     Left = 680
     Top = 200
-  end
-  object FileAss: TFileAssMan
-    ApplicationID = 'io.github.tonystone31.lazmd'
-    ApplicationName = 'LazMD'
-    ApplicationDescription = 'Markdown editor'
-    ShowInApplicationMenu = True
-    LinuxApplicationIcon = 'icons/lazmd.svg'
-    FileTypes = <
-      item
-        Extension = '.md'
-        Description = 'Markdown document'
-        MimeType = 'text/markdown'
-        TypeIdentifier = 'io.github.tonystone31.lazmd.document'
-        LinuxIcon = 'icons/lazmd.svg'
-      end>
-    Left = 680
-    Top = 260
   end
   object Eye: TFileEye
     OnChange = EyeChange

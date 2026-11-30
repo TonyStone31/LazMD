@@ -61,14 +61,23 @@ Opening a file or a folder from the file manager or the command line
 shows it read-only, with a tree of the folder's documents on the left:
 Markdown files, and `.diff` and `.patch` files, which are shown colored
 the way a `diff` block is. A file opens with its git project as the top of
-the tree and the file selected. **Up** widens the tree by one folder, and
-the box above the tree narrows it to the file names that match. Folders
-such as `.git`, `lib`, `backup` and `node_modules` are left out, and so
-are folders with no documents in them.
+the tree and the file selected. A folder opens with the document last read
+there, else its README. **Up** (Alt+Up) widens the tree by one folder,
+**Refresh** (F5) looks again and reloads the document shown, and
+**File → Open Folder** (Ctrl+O) picks another folder.
 
-**Edit** or F4 opens the document in the editor, or brings its editor
-forward when one is already open. When the file is saved, the reader
-shows the new text.
+The box above the tree (Ctrl+L) narrows it to the file names that match.
+With a `/` in it, the folder names count too: `lazmd/read` finds
+`LazMD/README.md`. Folders such as `.git`, `lib`, `backup`, `build`,
+`dist` and `node_modules` are left out, and so are folders with no
+documents in them. The tree is filled in the background, so a big folder
+does not hold up the window.
+
+Enter on a document moves to the page, Escape goes back to the tree, and
+F6 switches between them. **Open in Editor** (F4) opens the document in
+the editor, or brings its editor forward when one is already open. When
+the file is saved, the reader shows the new text. The window, the width of
+the tree and the zoom are kept for the next time.
 
 ## Install
 
@@ -91,6 +100,16 @@ fetch.
 the system for `.md` files and, on Linux, makes it the default program for
 `text/markdown`. On Windows and macOS, pick LazMD once with Open With to
 make it the default. **Remove System File Association for .md** undoes it.
+
+**File → Add "Open LazMD Here" to the File Manager** puts an item in the
+right-click menu of a folder and of the empty space inside one, on Linux.
+It is written for each file manager found: Nemo, Caja, Nautilus (under
+Scripts) and Dolphin. Thunar keeps its actions in one file with the
+user's own, so it is left out. **Remove "Open LazMD Here"**
+takes away only the files LazMD wrote. Both items are in the reader's
+File menu and in the editor's.
+
+`--register` does both, and `--unregister` undoes both.
 The same from a terminal:
 
 ```sh

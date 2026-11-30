@@ -1,0 +1,23 @@
+object dmSystemLinks: TdmSystemLinks
+  Height = 150
+  HorizontalOffset = 10
+  VerticalOffset = 10
+  Width = 200
+  object FileAss: TFileAssMan
+    ApplicationID = 'io.github.tonystone31.lazmd'
+    ApplicationName = 'LazMD'
+    ApplicationDescription = 'Markdown editor'
+    ShowInApplicationMenu = True
+    LinuxApplicationIcon = 'icons/lazmd.svg'
+    FileTypes = <
+      item
+        Extension = '.md'
+        Description = 'Markdown document'
+        MimeType = 'text/markdown'
+        TypeIdentifier = 'io.github.tonystone31.lazmd.document'
+        LinuxIcon = 'icons/lazmd.svg'
+      end>
+    Left = 40
+    Top = 40
+  end
+end

@@ -9,6 +9,7 @@ object frmReader: TfrmReader
   ClientHeight = 760
   ClientWidth = 1120
   KeyPreview = True
+  Menu = mnuReader
   Position = poScreenCenter
   SessionProperties = 'Height;Left;Top;Width;WindowState;pnlTree.Width'
   LCLVersion = '5.99.0.0'
@@ -43,7 +44,7 @@ object frmReader: TfrmReader
         Top = 5
         Width = 40
         Caption = 'Up'
-        Hint = 'Up one folder (Alt+Up)'
+        Hint = 'Show the folder above this one (Alt+Up)'
         ShowHint = True
         ParentShowHint = False
         OnClick = UpClick
@@ -53,8 +54,8 @@ object frmReader: TfrmReader
         Height = 28
         Top = 5
         Width = 64
-        Caption = 'Rescan'
-        Hint = 'Look for documents again (F5)'
+        Caption = 'Refresh'
+        Hint = 'Look for documents again and reload the one shown (F5)'
         ShowHint = True
         ParentShowHint = False
         OnClick = RescanClick
@@ -84,8 +85,11 @@ object frmReader: TfrmReader
       BorderSpacing.Left = 8
       BorderSpacing.Right = 8
       BorderSpacing.Bottom = 4
+      Hint = 'Part of a file name, such as roadmap. With a / in it, the folders count too.'
+      ParentShowHint = False
+      ShowHint = True
       TabOrder = 1
-      TextHint = 'Filter by file name (Ctrl+L)'
+      TextHint = 'Filter by name (Ctrl+L)'
       OnChange = FilterChange
       OnKeyDown = FilterKeyDown
     end
@@ -96,9 +100,11 @@ object frmReader: TfrmReader
       Width = 320
       Align = alClient
       HideSelection = False
+      Images = ilTree
       ReadOnly = True
       RowSelect = True
       TabOrder = 2
+      OnKeyDown = TreeKeyDown
       OnSelectionChanged = TreeSelect
     end
     object lblCount: TLabel
@@ -145,18 +151,18 @@ object frmReader: TfrmReader
         Left = 8
         Height = 28
         Top = 5
-        Width = 56
-        Caption = 'Edit'
-        Hint = 'Open this document in the editor (F4)'
+        Width = 112
+        Caption = 'Open in Editor'
+        Hint = 'Edit this document in a LazMD editor window (F4)'
         ShowHint = True
         ParentShowHint = False
         OnClick = EditClick
       end
       object lblFile: TInkLabel
-        Left = 74
+        Left = 130
         Height = 28
         Top = 5
-        Width = 712
+        Width = 656
         Anchors = [akTop, akLeft, akRight]
         AutoSize = False
         Caption = ' '
@@ -177,6 +183,112 @@ object frmReader: TfrmReader
       OnLinkClick = PageLinkClick
       OnZoom = DocZoom
     end
+  end
+  object mnuReader: TMainMenu
+    Left = 880
+    Top = 80
+    object mnuFile: TMenuItem
+      Caption = '&File'
+      object miOpenFolder: TMenuItem
+        Caption = '&Open Folder...'
+        ShortCut = 16463
+        OnClick = OpenFolderClick
+      end
+      object miEditDoc: TMenuItem
+        Caption = 'Open in &Editor'
+        ShortCut = 115
+        OnClick = EditClick
+      end
+      object miSep1: TMenuItem
+        Caption = '-'
+      end
+      object miRegister: TMenuItem
+        Caption = 'Create System File &Association for .md'
+        OnClick = AssociationClick
+      end
+      object miUnregister: TMenuItem
+        Caption = 'Remove System File Association for .md'
+        Tag = 1
+        OnClick = AssociationClick
+      end
+      object miFolderAdd: TMenuItem
+        Caption = 'Add "Open LazMD Here" to the &File Manager'
+        OnClick = FolderMenuClick
+      end
+      object miFolderRemove: TMenuItem
+        Caption = 'Remove "Open LazMD Here" from the File Manager'
+        Tag = 1
+        OnClick = FolderMenuClick
+      end
+      object miSep2: TMenuItem
+        Caption = '-'
+      end
+      object miQuit: TMenuItem
+        Caption = '&Quit'
+        ShortCut = 16465
+        OnClick = QuitClick
+      end
+    end
+    object mnuView: TMenuItem
+      Caption = '&View'
+      object miRefresh: TMenuItem
+        Caption = '&Refresh'
+        ShortCut = 116
+        OnClick = RescanClick
+      end
+      object miUp: TMenuItem
+        Caption = '&Up One Folder'
+        ShortCut = 32806
+        OnClick = UpClick
+      end
+      object miCollapse: TMenuItem
+        Caption = '&Close All Folders'
+        OnClick = CollapseClick
+      end
+      object miSep3: TMenuItem
+        Caption = '-'
+      end
+      object miFilter: TMenuItem
+        Caption = 'F&ilter the Tree'
+        ShortCut = 16460
+        OnClick = FilterFocusClick
+      end
+      object miFind: TMenuItem
+        Caption = '&Find in Document...'
+        ShortCut = 16454
+        OnClick = FindClick
+      end
+      object miSep4: TMenuItem
+        Caption = '-'
+      end
+      object miZoomIn: TMenuItem
+        Caption = 'Zoom &In'
+        ShortCut = 16571
+        Tag = 1
+        OnClick = ZoomClick
+      end
+      object miZoomOut: TMenuItem
+        Caption = 'Zoom &Out'
+        ShortCut = 16573
+        Tag = -1
+        OnClick = ZoomClick
+      end
+      object miZoomReset: TMenuItem
+        Caption = '&Actual Size'
+        ShortCut = 16432
+        OnClick = ZoomClick
+      end
+    end
+  end
+  object dlgFolder: TSelectDirectoryDialog
+    Title = 'Open a folder of documents'
+    Left = 880
+    Top = 500
+  end
+  object ilTree: TImageList
+    Scaled = True
+    Left = 880
+    Top = 560
   end
   object Eye: TFileEye
     OnChange = EyeChange

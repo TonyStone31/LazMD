@@ -87,9 +87,17 @@
         <UnitName Value="EditLock"/>
       </Unit>
       <Unit>
-        <Filename Value="nemoaction.pas"/>
+        <Filename Value="foldermenu.pas"/>
         <IsPartOfProject Value="True"/>
-        <UnitName Value="NemoAction"/>
+        <UnitName Value="FolderMenu"/>
+      </Unit>
+      <Unit>
+        <Filename Value="systemlinks.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="dmSystemLinks"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="DataModule"/>
+        <UnitName Value="SystemLinks"/>
       </Unit>
     </Units>
   </ProjectOptions>

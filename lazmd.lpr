@@ -14,7 +14,8 @@ uses
   SysUtils,
   Main,
   Reader,
-  EditLock;
+  EditLock,
+  SystemLinks;
 
   {$R *.res}
 
@@ -48,17 +49,12 @@ begin
     Application.Run;
     Exit;
   end;
+  if (ParamStr(1) = '--register') or (ParamStr(1) = '--unregister') then
+  begin
+    Say(SetAllSystemLinks(ParamStr(1) = '--register'));
+    Exit;
+  end;
   Application.CreateForm(TfrmMain, frmMain);
-  if ParamStr(1) = '--register' then
-  begin
-    Say(frmMain.RegisterWithSystem(True));
-    Exit;
-  end;
-  if ParamStr(1) = '--unregister' then
-  begin
-    Say(frmMain.RegisterWithSystem(False));
-    Exit;
-  end;
   if (ParamStr(1) = '--edit') and (ParamStr(2) <> '') then
     frmMain.LoadFile(ExpandFileName(ParamStr(2)));
   { lets a reader find this window instead of opening a second editor }

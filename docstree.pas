@@ -13,9 +13,10 @@ uses
 const
   { the extensions the tree lists; add '.rst' here once it renders }
   DocExtensions: array[0..3] of string = ('.md', '.markdown', '.diff', '.patch');
-  { folders never looked into: version control, build output, packages }
-  SkippedFolders: array[0..7] of string = ('lib', 'backup', 'node_modules',
-    '__pycache__', 'venv', 'obj', 'bower_components', 'site-packages');
+  { folders never looked into: build output, editor backups, packages.
+    Hidden folders such as .git are passed over too. }
+  SkippedFolders: array[0..9] of string = ('lib', 'backup', 'build', 'dist',
+    'node_modules', '__pycache__', 'venv', 'obj', 'bower_components', 'site-packages');
 
 type
   { Lists the documents under Root, as paths relative to it, sorted the
@@ -32,6 +33,8 @@ type
     destructor Destroy; override;
     { ends the walk early; Docs is then incomplete }
     procedure Cancel;
+    { how many documents so far, readable while the walk runs }
+    function Found: integer;
     property Root: string read FRoot;
     property Docs: TStringList read FDocs;
   end;
@@ -49,12 +52,18 @@ procedure ScanDocs(const Root: string; Docs: TStrings; Stop: PBoolean = nil);
 { folders before files at every level, then by name, case ignored }
 function CompareDocPaths(const A, B: string): integer;
 procedure SortDocs(Docs: TStringList);
-{ True when the file name (not its folders) contains Filter, case ignored }
+{ True when the file name contains Filter, case ignored. A filter with a
+  path delimiter in it is looked for in the whole relative path. }
 function MatchesFilter(const RelPath, Filter: string): boolean;
 procedure FilterDocs(Docs, Shown: TStrings; const Filter: string);
 { a diff or patch as Markdown: one diff code block, so it is colored the
   way a ```diff block is }
 function DiffAsMarkdown(const Source: string): string;
+{ Text with Markdown's punctuation escaped, so it shows as written }
+function MarkdownText(const Text: string): string;
+{ the reader's page when no document is shown: Count documents under the
+  folder RootName, or none yet while Scanning }
+function EmptyPageMarkdown(const RootName: string; Count: integer; Scanning: boolean): string;
 
 implementation
 
@@ -121,11 +130,21 @@ end;
 
 procedure ScanDocs(const Root: string; Docs: TStrings; Stop: PBoolean);
 
+{ the kernel's own folders hold no documents and endless files }
+  function SystemFolder(const Dir: string): boolean;
+  begin
+    {$IFDEF UNIX}
+    Result := (Dir = '/proc/') or (Dir = '/sys/') or (Dir = '/dev/') or (Dir = '/run/');
+    {$ELSE}
+    Result := False;
+    {$ENDIF}
+  end;
+
   procedure Walk(const Dir, Rel: string);
   var
     Info: TSearchRec;
   begin
-    if (Stop <> nil) and Stop^ then Exit;
+    if ((Stop <> nil) and Stop^) or SystemFolder(Dir) then Exit;
     if FindFirst(Dir + AllFilesMask, faAnyFile, Info) <> 0 then
     begin
       FindClose(Info);
@@ -198,7 +217,13 @@ var
   F: string;
 begin
   F := UTF8LowerCase(Trim(Filter));
-  Result := (F = '') or (Pos(F, UTF8LowerCase(ExtractFileName(RelPath))) > 0);
+  if F = '' then Exit(True);
+  {$IFDEF WINDOWS}
+  F := StringReplace(F, '/', PathDelim, [rfReplaceAll]);
+  {$ENDIF}
+  if Pos(PathDelim, F) > 0 then Result := Pos(F, UTF8LowerCase(RelPath)) > 0
+  else
+    Result := Pos(F, UTF8LowerCase(ExtractFileName(RelPath))) > 0;
 end;
 
 procedure FilterDocs(Docs, Shown: TStrings; const Filter: string);
@@ -235,6 +260,40 @@ begin
   Result := Fence + 'diff' + LineEnding + Text + Fence + LineEnding;
 end;
 
+function MarkdownText(const Text: string): string;
+var
+  C: char;
+begin
+  Result := '';
+  for C in Text do
+  begin
+    if C in ['\', '`', '*', '_', '{', '}', '[', ']', '<', '>', '(', ')', '#', '+', '-', '.', '!', '|', '~'] then
+      Result := Result + '\';
+    Result := Result + C;
+  end;
+end;
+
+function EmptyPageMarkdown(const RootName: string; Count: integer; Scanning: boolean): string;
+const
+  Keys = '**Ctrl+L** filters the tree by name. **F4** opens the document shown in the editor. ' +
+    '**F5** looks again. **Alt+Up** shows the folder above. **Ctrl+O** opens another folder.';
+begin
+  if RootName = '' then
+    Exit('# LazMD Reader' + LineEnding + LineEnding + 'Open a folder with **Ctrl+O**, or drop a folder or a Markdown file on this window.' + LineEnding);
+  Result := '# ' + MarkdownText(RootName) + LineEnding + LineEnding;
+  if Scanning then
+    Result := Result + '*Looking for documents...*' + LineEnding
+  else if Count = 0 then
+    Result := Result + 'No Markdown documents in this folder or below it. **Alt+Up** shows the folder above, and **Ctrl+O** opens another one.' + LineEnding
+  else
+  begin
+    if Count = 1 then Result := Result + 'One document in this folder and below it. Pick it on the left.'
+    else
+      Result := Result + Format('%d documents in this folder and below it. Pick one on the left.', [Count]);
+    Result := Result + LineEnding + LineEnding + Keys + LineEnding;
+  end;
+end;
+
 { TDocScan }
 
 constructor TDocScan.Create(const ARoot: string);
@@ -254,6 +313,12 @@ procedure TDocScan.Cancel;
 begin
   FCancel := True;
   Terminate;
+end;
+
+function TDocScan.Found: integer;
+begin
+  { a plain read of a count the thread only raises. Close is good enough. }
+  Result := FDocs.Count;
 end;
 
 procedure TDocScan.Execute;
