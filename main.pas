@@ -734,8 +734,8 @@ begin
   UpdateKindButtons;
 end;
 
-{ Another program changed the file. Untouched here, it simply reloads;
-  with edits of ours at stake, the bar asks. }
+{ Another program changed the file. The bar always asks: a quiet reload
+  is easy to miss, and the next save would then rest on text never seen. }
 procedure TfrmMain.EyeChange(Sender: TObject; const FileName: string; Change: TFileEyeChange);
 begin
   if Change = fcDeleted then
@@ -751,12 +751,11 @@ begin
   FGone := False;
   PullFromEditor;
   if FDirty then
-    Bar.ShowQuestion(DisplayName + ' was changed by another program.', mtWarning, [mrYes, '&Reload', mrNo, '&Keep mine'], 'changed')
+    Bar.ShowQuestion(DisplayName + ' was changed by another program, and you have unsaved edits here.', mtWarning,
+      [mrYes, '&Reload', mrNo, '&Keep mine'], 'changed')
   else
-  begin
-    ReloadFile;
-    Toast.Show('Reloaded: another program changed ' + DisplayName + '.');
-  end;
+    Bar.ShowQuestion(DisplayName + ' was changed by another program. Reload it?', mtInformation,
+      [mrYes, '&Reload', mrNo, '&Keep this one'], 'changed');
 end;
 
 { Reload, or Save it again for a file that is gone. Any other answer keeps

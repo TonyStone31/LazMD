@@ -45,9 +45,9 @@ A table wider than the window scrolls sideways: the scroll bar at the
 bottom, Shift+wheel, a sideways swipe, or just moving the caret along a row.
 
 Drop a file on the window to open it. When another program changes the
-open file, LazMD reloads it and shows a short notice; if there are unsaved
-edits, a bar above the text asks whether to reload or keep them. Nothing
-modal opens.
+open file in the editor, a bar above the text asks whether to reload it
+or keep what is shown, and says so when there are unsaved edits. Nothing
+modal opens. The reader just follows the file and shows the new text.
 
 Built with [LazInk](https://github.com/TonyStone31/LazInk) (rendering and
 editing), [FileAss](https://github.com/TonyStone31/FileAss) (file
