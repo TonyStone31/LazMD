@@ -1,6 +1,15 @@
 # LazMD
 
-### A small Markdown editor for Linux, Windows and macOS.
+### A small Markdown reader and editor for Linux, Windows and macOS.
+
+Open a folder and LazMD shows every document in it: a tree on the left, the
+page on the right, and a mark on the ones that are new or changed since you
+last read them. Open a document in the editor and you type into the rendered
+page, with the Markdown source beside it if you like.
+
+![LazMD reading a folder of documents, then editing one](images/lazmd.gif)
+
+## Editor
 
 Open a `.md` file in the editor and it shows rendered - headings, lists,
 tables, images, code - and you edit it right there, the way you would in a
@@ -57,6 +66,8 @@ change events) and [InfoBarToast](https://github.com/TonyStone31/InfoBarToast)
 (the bar and the notices).
 
 ## Reader
+
+![The reader: the folder's documents in a tree, new and changed ones marked, details of the picked one below](images/lazmd-reader.png)
 
 Opening a file or a folder from the file manager or the command line
 shows it read-only, with a tree of the folder's documents on the left:
