@@ -135,7 +135,7 @@ in the right-click menu of a folder and **Open LazMD Here** in the menu of
 the empty space inside one. On Linux it is written for each file manager
 found: Nemo, Caja, Nautilus (under Scripts) and Dolphin. Thunar keeps its
 actions in one file with the user's own, so it is left out. On Windows the
-items go in Explorer's menu, for the current user; on Windows 11 they are
+items go in Explorer's menu, for the current user, and on Windows 11 they are
 under Show more options. **Remove "Open LazMD Here"** takes away only what
 LazMD added. Both items are in the reader's File menu and in the editor's.
 They are [FileAss](https://github.com/TonyStone31/FileAss) menu entries.
