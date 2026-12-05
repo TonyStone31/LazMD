@@ -18,7 +18,7 @@ menu:
 
 - **Rendered** (Ctrl+1) — type into the page itself. Ctrl+B, Ctrl+I and
   Ctrl+Shift+X for bold, italic and strikethrough, Ctrl+E for inline code,
-  Ctrl+K for a link; toolbar buttons for those and for headings, lists,
+  Ctrl+K for a link, with toolbar buttons for those and for headings, lists,
   quotes, code blocks, tables and images. Task checkboxes toggle with a
   click. Ctrl+click follows a link: web links open in the browser, links to
   other Markdown files open in LazMD. Right-click, **Go to source**, shows
@@ -34,7 +34,7 @@ menu:
 
 LazMD keeps the file the way you wrote it. Opening, reading and saving
 change nothing. An edit in Rendered rewrites only the paragraph, list or
-table it touched; the rest of the file keeps its exact bytes - your choice
+table it touched. The rest of the file keeps its exact bytes - your choice
 of `*` or `_`, reference links, comments, line endings and all.
 
 **Image** inserts a picture: pick a file, see a preview, give it a
@@ -46,7 +46,7 @@ Ctrl+F finds text in either pane: matches as you type, Enter or F3 for
 the next, Shift for the one before, Esc to close.
 
 Ctrl+wheel, Ctrl+plus and Ctrl+minus zoom both panes together, and
-Ctrl+0 puts them back to normal; the same is in the **Mode** menu. The
+Ctrl+0 puts them back to normal. The same is in the **Mode** menu. The
 zoom, the mode, the window's place and size, and where the two panes of
 Side by side divide are kept for the next start.
 
@@ -168,12 +168,12 @@ checked out beside this one:
 or open `lazmd.lpi` in Lazarus. The scripts build without debug
 information and with smart linking, which is what keeps the downloads
 small. The release builds were made with Lazarus 4.8 / FPC 3.2.4 on the
-Mac and Lazarus trunk on Linux, where Windows is cross-built; the source
+Mac and Lazarus trunk on Linux, where Windows is cross-built. The source
 builds on either.
 
 ## Tested on
 
-Linux Mint with GTK3; Windows 10, in a virtual machine; macOS Sequoia 15 on
+Linux Mint with GTK3. Windows 10, in a virtual machine. macOS Sequoia 15 on
 Intel, in a virtual machine, light and dark mode, where a Markdown file
 handed to the bundle by Finder opens in it. Apple Silicon has not been
 tried.
