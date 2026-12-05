@@ -97,11 +97,6 @@
         <UnitName Value="EditLock"/>
       </Unit>
       <Unit>
-        <Filename Value="foldermenu.pas"/>
-        <IsPartOfProject Value="True"/>
-        <UnitName Value="FolderMenu"/>
-      </Unit>
-      <Unit>
         <Filename Value="systemlinks.pas"/>
         <IsPartOfProject Value="True"/>
         <ComponentName Value="dmSystemLinks"/>

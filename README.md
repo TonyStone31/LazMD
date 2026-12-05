@@ -130,13 +130,15 @@ the system for `.md` files and, on Linux, makes it the default program for
 `text/markdown`. On Windows and macOS, pick LazMD once with Open With to
 make it the default. **Remove System File Association for .md** undoes it.
 
-**File → Add "Open LazMD Here" to the File Manager** puts an item in the
-right-click menu of a folder and of the empty space inside one, on Linux.
-It is written for each file manager found: Nemo, Caja, Nautilus (under
-Scripts) and Dolphin. Thunar keeps its actions in one file with the
-user's own, so it is left out. **Remove "Open LazMD Here"**
-takes away only the files LazMD wrote. Both items are in the reader's
-File menu and in the editor's.
+**File → Add "Open LazMD Here" to the File Manager** puts **Open in LazMD**
+in the right-click menu of a folder and **Open LazMD Here** in the menu of
+the empty space inside one. On Linux it is written for each file manager
+found: Nemo, Caja, Nautilus (under Scripts) and Dolphin. Thunar keeps its
+actions in one file with the user's own, so it is left out. On Windows the
+items go in Explorer's menu, for the current user; on Windows 11 they are
+under Show more options. **Remove "Open LazMD Here"** takes away only what
+LazMD added. Both items are in the reader's File menu and in the editor's.
+They are [FileAss](https://github.com/TonyStone31/FileAss) menu entries.
 
 `--register` does both, and `--unregister` undoes both.
 The same from a terminal:

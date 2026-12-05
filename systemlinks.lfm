@@ -20,4 +20,22 @@ object dmSystemLinks: TdmSystemLinks
     Left = 40
     Top = 40
   end
+  object FolderMenu: TFileAssMenu
+    Caption = 'Open in LazMD'
+    ShowOn = [fmpFolder]
+    Hint = 'Show the Markdown files in this folder and below it'
+    LinuxIcon = 'io.github.tonystone31.lazmd'
+    MenuID = 'io.github.tonystone31.lazmd.open-in'
+    Left = 120
+    Top = 40
+  end
+  object HereMenu: TFileAssMenu
+    Caption = 'Open LazMD Here'
+    ShowOn = [fmpInsideFolder]
+    Hint = 'Show the Markdown files in this folder and below it'
+    LinuxIcon = 'io.github.tonystone31.lazmd'
+    MenuID = 'io.github.tonystone31.lazmd.open-here'
+    Left = 120
+    Top = 96
+  end
 end
