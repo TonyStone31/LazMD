@@ -74,8 +74,7 @@ type
     procedure TreeOpenFolderClick(Sender: TObject);
     procedure TreeSelect(Sender: TObject);
     procedure TreeDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState; var DefaultDraw: boolean);
-    procedure TreeDrawBadge(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState; Stage: TCustomDrawStage;
-      var PaintImages, DefaultDraw: boolean);
+    procedure TreeDrawBadge(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState; Stage: TCustomDrawStage; var PaintImages, DefaultDraw: boolean);
     procedure DetailsTimerTick(Sender: TObject);
     procedure MarkReadClick(Sender: TObject);
     procedure TreeEyeChange(Sender: TObject; const FileName: string; Change: TFileEyeChange);
@@ -717,13 +716,13 @@ end;
 
 { After the row is drawn: a folder shows how many documents below it are
   unread, as a mail program does, and a document says new or changed. }
-procedure TfrmReader.TreeDrawBadge(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState; Stage: TCustomDrawStage;
-  var PaintImages, DefaultDraw: boolean);
+procedure TfrmReader.TreeDrawBadge(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState; Stage: TCustomDrawStage; var PaintImages, DefaultDraw: boolean);
 var
   Badge, Rel: string;
   Count, W, H, X, Y: integer;
   Row: TRect;
   Fill: TColor;
+  Saved: TFont;
 begin
   if Stage <> cdPostPaint then Exit;
   if (FNew.Count = 0) and (FChanged.Count = 0) then Exit;
@@ -751,21 +750,29 @@ begin
       Exit;
   end;
   Row := Node.DisplayRect(False);
-  with Sender.Canvas do
-  begin
-    Font.Style := [fsBold];
-    Font.Height := -Max(9, (Row.Bottom - Row.Top) * 3 div 5);
-    W := TextWidth(Badge) + 12;
-    H := TextHeight(Badge) + 2;
-    X := Sender.ClientWidth - W - 6;
-    Y := (Row.Top + Row.Bottom - H) div 2;
-    Brush.Color := Fill;
-    Pen.Color := Fill;
-    RoundRect(X, Y, X + W, Y + H, H, H);
-    Brush.Style := bsClear;
-    Font.Color := clWhite;
-    TextOut(X + 6, Y + 1, Badge);
-    Brush.Style := bsSolid;
+  { the tree measures its rows with this canvas font, so it goes back }
+  Saved := TFont.Create;
+  try
+    Saved.Assign(Sender.Canvas.Font);
+    with Sender.Canvas do
+    begin
+      Font.Style := [fsBold];
+      Font.Height := -Max(9, (Row.Bottom - Row.Top) * 3 div 5);
+      W := TextWidth(Badge) + 12;
+      H := TextHeight(Badge) + 2;
+      X := Sender.ClientWidth - W - 6;
+      Y := (Row.Top + Row.Bottom - H) div 2;
+      Brush.Color := Fill;
+      Pen.Color := Fill;
+      RoundRect(X, Y, X + W, Y + H, H, H);
+      Brush.Style := bsClear;
+      Font.Color := clWhite;
+      TextOut(X + 6, Y + 1, Badge);
+      Brush.Style := bsSolid;
+    end;
+  finally
+    Sender.Canvas.Font.Assign(Saved);
+    Saved.Free;
   end;
 end;
 
@@ -1266,8 +1273,7 @@ begin
     Lines := Lines + '<br>' + SizeLine + '<br>' + Gray + 'Modified</font> ' + HowLongAgo(Facts.Modified, Now) + Gray + ', ' +
       FormatDateTime('d mmm yyyy hh:nn', Facts.Modified) + '</font>';
     if Facts.HasCreated then
-      Lines := Lines + '<br>' + Gray + 'Created</font> ' + HowLongAgo(Facts.Created, Now) + Gray + ', ' +
-        FormatDateTime('d mmm yyyy hh:nn', Facts.Created) + '</font>';
+      Lines := Lines + '<br>' + Gray + 'Created</font> ' + HowLongAgo(Facts.Created, Now) + Gray + ', ' + FormatDateTime('d mmm yyyy hh:nn', Facts.Created) + '</font>';
     lblDetails.Caption := Lines;
     Exit;
   end;
@@ -1296,8 +1302,7 @@ begin
     Lines := Lines + Format('%d documents', [Count]);
   if UnreadBelow(Prefix) > 0 then Lines := Lines + Format(', <font color="#2C77B5">%d unread</font>', [UnreadBelow(Prefix)]);
   if Newest <> '' then
-    Lines := Lines + '<br>' + Gray + 'Latest change</font> ' + HowLongAgo(NewestTime, Now) + '<br>' + Gray +
-      HTMLEscape(Copy(Newest, Length(Prefix) + 1, MaxInt)) + '</font>';
+    Lines := Lines + '<br>' + Gray + 'Latest change</font> ' + HowLongAgo(NewestTime, Now) + '<br>' + Gray + HTMLEscape(Copy(Newest, Length(Prefix) + 1, MaxInt)) + '</font>';
   lblDetails.Caption := Lines;
 end;
 
