@@ -37,6 +37,8 @@ pack() {
 linux() {
   $LAZBUILD --ws=gtk3 --opt="$release" lazmd.lpi
   pack lazmd-linux-x86_64.zip lazmd
+  # installs the new build on this machine when a local install step is set up
+  if [ -x tools/install-local.sh ]; then tools/install-local.sh; fi
 }
 
 windows() {
