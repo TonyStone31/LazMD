@@ -149,7 +149,9 @@ procedure ScanDocs(const Root: string; Docs: TStrings; Stop: PBoolean);
     Info: TSearchRec;
   begin
     if ((Stop <> nil) and Stop^) or IsSystemFolder(Dir) then Exit;
-    if FindFirst(Dir + AllFilesMask, faAnyFile, Info) <> 0 then
+    { faAnyFile leaves faSymLink out, and without it FPC on Unix reports a
+      link as what it points to, so the check below never sees one }
+    if FindFirst(Dir + AllFilesMask, faAnyFile or faSymLink, Info) <> 0 then
     begin
       FindClose(Info);
       Exit;
